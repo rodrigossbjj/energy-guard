@@ -79,11 +79,17 @@ while [[ $# -gt 0 ]]; do
 done
 
 cleanup() {
-    if [[ -n "$MOBILE_PID" ]] && kill -0 "$MOBILE_PID" 2>/dev/null; then
-        echo ""
-        echo "🛑 Encerrando App Mobile (PID $MOBILE_PID)..."
-        kill "$MOBILE_PID" 2>/dev/null || true
-        wait "$MOBILE_PID" 2>/dev/null || true
+    if [[ -n "$MOBILE_PID" ]]; then
+        if kill -0 "$MOBILE_PID" 2>/dev/null; then
+            echo ""
+            echo "🛑 Encerrando App Mobile (PID $MOBILE_PID)..."
+            kill "$MOBILE_PID" 2>/dev/null || true
+            wait "$MOBILE_PID" 2>/dev/null || true
+        elif [[ -f "$MOBILE_LOG" ]]; then
+            echo ""
+            echo "⚠️  App Mobile encerrou antes do esperado. Últimas linhas de $MOBILE_LOG:" >&2
+            tail -n 20 "$MOBILE_LOG" >&2 || true
+        fi
     fi
     if [[ -n "$BACKEND_PID" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; then
         echo ""
