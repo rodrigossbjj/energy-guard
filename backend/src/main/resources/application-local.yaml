@@ -3,3 +3,7 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration
 
+energyguard:
+  demo:
+    seed-enabled: ${ENERGYGUARD_DEMO_SEED:true}
+

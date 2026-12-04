@@ -31,4 +31,6 @@ server:
 energyguard:
   portability:
     password: ${ENERGYGUARD_PORTABILITY_PASSWORD:admin123}
+  demo:
+    seed-enabled: ${ENERGYGUARD_DEMO_SEED:false}
 
