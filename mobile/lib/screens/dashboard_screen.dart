@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/dashboard_summary_model.dart';
 import '../services/dashboard_service.dart';
+import '../utils/duration_formatter.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -38,20 +39,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _summaryFuture = _dashboardService.getSummary();
     });
-  }
-
-  String _formatDuration(double minutes) {
-    if (minutes <= 0) return '0 min';
-    if (minutes < 1.0) {
-      final secs = (minutes * 60).round();
-      return '$secs s';
-    }
-    if (minutes < 60.0) {
-      return '${minutes.toStringAsFixed(1)} min';
-    }
-    final hours = minutes ~/ 60;
-    final rem = (minutes % 60).round();
-    return '${hours}h ${rem}min';
   }
 
   @override
@@ -215,7 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           _buildCompactMetricTile(
                             title: 'Tempo Ocioso',
-                            value: _formatDuration(summary.totalWastedMinutes),
+                            value: formatDurationFromMinutes(summary.totalWastedMinutes),
                             subtitle: 'Medido pelo dispositivo',
                             icon: Icons.timer_outlined,
                             color: const Color(0xFF1E1B4B),
@@ -364,7 +351,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${room.deviceId != null ? 'Dispositivo: ${room.deviceId} • ' : ''}Ocioso total: ${_formatDuration(room.totalWastedMinutes)}',
+                                      '${room.deviceId != null ? 'Dispositivo: ${room.deviceId} • ' : ''}Ocioso total: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
                                       style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5),
                                     ),
                                   ],
@@ -507,7 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _formatDuration(summary.totalWastedMinutes),
+                  formatDurationFromMinutes(summary.totalWastedMinutes),
                   style: TextStyle(
                     color: Colors.orange.shade900,
                     fontSize: 14.5,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/room_model.dart';
 import '../services/room_service.dart';
+import '../utils/duration_formatter.dart';
 import 'room_form_screen.dart';
 
 class RoomListScreen extends StatefulWidget {
@@ -39,20 +40,6 @@ class _RoomListScreenState extends State<RoomListScreen> {
     setState(() {
       _roomsFuture = _roomService.getRooms();
     });
-  }
-
-  String _formatDuration(double minutes) {
-    if (minutes <= 0) return '0 min';
-    if (minutes < 1.0) {
-      final secs = (minutes * 60).round();
-      return '$secs s';
-    }
-    if (minutes < 60.0) {
-      return '${minutes.toStringAsFixed(1)} min';
-    }
-    final hours = minutes ~/ 60;
-    final rem = (minutes % 60).round();
-    return '${hours}h ${rem}min';
   }
 
   Future<void> _deleteRoom(RoomModel room) async {
@@ -332,7 +319,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
                                     Icon(Icons.timer_outlined, size: 17, color: Colors.indigo.shade600),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Ocioso total: ${_formatDuration(room.totalWastedMinutes)}',
+                                      'Ocioso total: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
                                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E1B4B)),
                                     ),
                                   ],
@@ -342,7 +329,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
                             if (room.lastAbsenceMinutes != null && room.lastAbsenceMinutes! > 0) ...[
                               const SizedBox(height: 4),
                               Text(
-                                'Última ausência registrada: ${_formatDuration(room.lastAbsenceMinutes!)}',
+                                'Última ausência registrada: ${formatDurationFromMinutes(room.lastAbsenceMinutes!)}',
                                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                               ),
                             ],

@@ -3,6 +3,7 @@ import '../models/room_model.dart';
 import '../services/api_config.dart';
 import '../services/auth_service.dart';
 import '../services/room_service.dart';
+import '../utils/duration_formatter.dart';
 import '../widgets/ble_wifi_config_modal.dart';
 import 'login_screen.dart';
 import 'room_form_screen.dart';
@@ -42,20 +43,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() => _isLoadingRooms = false);
     }
-  }
-
-  String _formatDuration(double minutes) {
-    if (minutes <= 0) return '0 min';
-    if (minutes < 1.0) {
-      final secs = (minutes * 60).round();
-      return '$secs s';
-    }
-    if (minutes < 60.0) {
-      return '${minutes.toStringAsFixed(1)} min';
-    }
-    final hours = minutes ~/ 60;
-    final rem = (minutes % 60).round();
-    return '${hours}h ${rem}min';
   }
 
   String _formatLastSeen(DateTime? updatedAt) {
@@ -722,7 +709,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Tempo ocioso acumulado nas suas salas: ${_formatDuration(totalWasted)}',
+                        'Tempo ocioso acumulado nas suas salas: ${formatDurationFromMinutes(totalWasted)}',
                         style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
                       ),
                       const SizedBox(height: 12),
@@ -933,7 +920,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           Icon(Icons.timer_outlined, size: 15, color: Colors.indigo.shade600),
                                           const SizedBox(width: 4),
                                           Text(
-                                            'Ocioso: ${_formatDuration(room.totalWastedMinutes)}',
+                                            'Ocioso: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w600,

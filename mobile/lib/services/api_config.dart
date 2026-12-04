@@ -1,8 +1,14 @@
 class ApiConfig {
   // IP padrão configurável. Altere aqui para o IP da sua máquina na rede local
   // ao testar em dispositivo físico (ex: '192.168.1.50'), ou use '10.0.2.2' para emulador Android.
-  static String host = 'localhost';
-  static int backendPort = 8081;
+  static String host = const String.fromEnvironment(
+    'BACKEND_HOST',
+    defaultValue: 'localhost',
+  );
+  static int backendPort = const int.fromEnvironment(
+    'BACKEND_PORT',
+    defaultValue: 8081,
+  );
   static int keycloakPort = 8080;
 
   // Keycloak OIDC Config
