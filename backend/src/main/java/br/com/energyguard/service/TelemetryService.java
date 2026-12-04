@@ -16,12 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class TelemetryService {
 
     private final RoomRepository roomRepository;
+    private final PushNotificationService pushNotificationService;
 
     @Transactional
     public TelemetryResponseDTO processTelemetry(DeviceTelemetryDTO dto) {
         Room room = roomRepository.findByDeviceId(dto.getDeviceId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Nenhuma sala encontrada para o dispositivo com ID: " + dto.getDeviceId()));
+
+        RoomOccupancyStatus previousStatus = room.getOccupancyStatus();
 
         if (dto.getAcStatus() != null) {
             room.setAcStatus(dto.getAcStatus());
@@ -56,6 +59,10 @@ public class TelemetryService {
 
         Room updatedRoom = roomRepository.save(room);
         boolean energyWasteDetected = updatedRoom.getOccupancyStatus() == RoomOccupancyStatus.ALERT_DESPERDICIO;
+
+        if (energyWasteDetected && previousStatus != RoomOccupancyStatus.ALERT_DESPERDICIO) {
+            pushNotificationService.sendWasteAlert(updatedRoom);
+        }
 
         String message = energyWasteDetected
                 ? "Alerta de desperdício de energia detectado para a sala " + updatedRoom.getName() + "!"

@@ -20,6 +20,7 @@ class ApiConfig {
   static String get roomsUrl => '$backendBaseUrl/rooms';
   static String get dashboardUrl => '$backendBaseUrl/dashboard/summary';
   static String get telemetryUrl => '$backendBaseUrl/telemetry';
+  static String get notificationsTokenUrl => '$backendBaseUrl/notifications/tokens';
 
   // Keycloak Direct Access Grant Token Endpoint (Resource Owner Password Credentials)
   static String get keycloakTokenUrl =>

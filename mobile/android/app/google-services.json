@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "178258600690",
+    "project_id": "energy-guard-f8b2d",
+    "storage_bucket": "energy-guard-f8b2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:178258600690:android:29975d4b2f5ab1033fa66b",
+        "android_client_info": {
+          "package_name": "com.example.energy_guard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnXN2qrCWBSYiOUAmVsSa81_pcRVLLU7M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

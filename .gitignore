@@ -20,6 +20,7 @@ Thumbs.db
 # --- Backend (Java / Maven) ---
 backend/target/
 backend/*.log
+backend/firebase-service-account.json
 
 # --- Mobile (Flutter / Dart) ---
 mobile/.dart_tool/

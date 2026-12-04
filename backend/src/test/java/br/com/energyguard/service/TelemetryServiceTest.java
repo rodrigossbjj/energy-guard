@@ -29,6 +29,9 @@ class TelemetryServiceTest {
     @Mock
     private RoomRepository roomRepository;
 
+    @Mock
+    private PushNotificationService pushNotificationService;
+
     @InjectMocks
     private TelemetryService telemetryService;
 
