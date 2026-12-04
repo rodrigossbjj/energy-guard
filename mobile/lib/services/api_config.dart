@@ -3,7 +3,7 @@ class ApiConfig {
   // ao testar em dispositivo físico (ex: '192.168.1.50'), ou use '10.0.2.2' para emulador Android.
   static String host = const String.fromEnvironment(
     'BACKEND_HOST',
-    defaultValue: 'localhost',
+    defaultValue: '10.50.24.243',
   );
   static int backendPort = const int.fromEnvironment(
     'BACKEND_PORT',
