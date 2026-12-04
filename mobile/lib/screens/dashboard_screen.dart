@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/dashboard_summary_model.dart';
+import '../models/room_model.dart';
 import '../services/dashboard_service.dart';
 import '../utils/duration_formatter.dart';
 
@@ -41,6 +42,207 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  void _showRoomQuickSummary(RoomModel room) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.ac_unit, color: Colors.orange.shade800, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room.name,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      ),
+                      Text(
+                        'Sala vazia com ar ligado',
+                        style: TextStyle(fontSize: 13, color: Colors.orange.shade800, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            _buildSummaryRow('Dispositivo', room.deviceId ?? 'Não vinculado'),
+            const Divider(height: 18),
+            _buildSummaryRow('Temp. de Referência', '${room.targetTemperature.toStringAsFixed(1)} °C'),
+            const Divider(height: 18),
+            _buildSummaryRow('Tempo Ocioso Total', formatDurationFromMinutes(room.totalWastedMinutes)),
+            if (room.occupancyStatus != 'ALERT_DESPERDICIO' &&
+                room.lastAbsenceMinutes != null &&
+                room.lastAbsenceMinutes! > 0) ...[
+              const Divider(height: 18),
+              _buildSummaryRow('Última Ausência', formatDurationFromMinutes(room.lastAbsenceMinutes!)),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1E1B4B),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Fechar', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(fontSize: 13.5, color: Colors.grey.shade600)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        ),
+      ],
+    );
+  }
+
+  void _showHowItWorksDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.info_outline, color: Color(0xFF1E1B4B), size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Como funciona',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildInfoStep(
+              icon: Icons.sensors,
+              color: Colors.indigo.shade700,
+              title: '1. Monitoramento em Campo',
+              description: 'O dispositivo lê presença (PIR) e temperatura (DHT22) na sala continuamente.',
+            ),
+            const SizedBox(height: 12),
+            _buildInfoStep(
+              icon: Icons.notifications_active_outlined,
+              color: Colors.orange.shade800,
+              title: '2. Detecção de Ociosidade',
+              description: 'Se a sala ficar vazia com o ar-condicionado ligado, um alerta aparece aqui automaticamente.',
+            ),
+            const SizedBox(height: 12),
+            _buildInfoStep(
+              icon: Icons.timer_outlined,
+              color: Colors.teal.shade700,
+              title: '3. Medição Real de Tempo',
+              description: 'O sistema cronometra exatamente quantos minutos a sala ficou ligada sem ninguém.',
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1E1B4B),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Entendi'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoStep({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String description,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withAlpha(22),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                description,
+                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.35),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -77,29 +279,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
             decoration: BoxDecoration(
               color: Colors.tealAccent.withAlpha(30),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.tealAccent,
-                width: 1,
-              ),
+              border: Border.all(color: Colors.tealAccent, width: 1),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 3.5,
-                  backgroundColor: Colors.tealAccent,
-                ),
+                CircleAvatar(radius: 3.5, backgroundColor: Colors.tealAccent),
                 SizedBox(width: 6),
                 Text(
                   'Ao Vivo',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.tealAccent,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 11, color: Colors.tealAccent, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            onPressed: _showHowItWorksDialog,
+            tooltip: 'Como funciona',
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -148,111 +345,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             final summary = snapshot.data!;
             final hasWastedEnergy = summary.wastingAcCount > 0;
+            final healthyRooms = (summary.totalRooms - summary.roomsInAlert).clamp(0, summary.totalRooms);
+            final efficiencyPercent = summary.totalRooms > 0
+                ? ((healthyRooms / summary.totalRooms) * 100).round()
+                : 100;
 
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 880),
                 child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
-                    // BANNER COMPACTO E POSITIVO DE STATUS
-                    _buildStatusBanner(summary, hasWastedEnergy),
+                    // HERO CARD PRINCIPAL (INSPIRADO NO VOLT+)
+                    _buildHeroCard(summary, hasWastedEnergy, healthyRooms, efficiencyPercent),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    const Text(
-                      'Resumo do Monitoramento',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // METRICS RESPONSIVAS E COMPACTAS (SEM QUADRADOS GIGANTES)
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isWide = constraints.maxWidth >= 600;
-                        final cards = [
-                          _buildCompactMetricTile(
-                            title: 'Salas Ocupadas',
+                    // 3 INDICADORES COMPACTOS EM LINHA ÚNICA
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatPill(
+                            label: 'Ocupadas',
                             value: '${summary.roomsOccupied}/${summary.totalRooms}',
-                            subtitle: '${summary.roomsEmpty} vazias',
-                            icon: Icons.people_alt_outlined,
+                            icon: Icons.people_outline,
                             color: Colors.teal.shade700,
                             bgColor: Colors.teal.shade50,
                           ),
-                          _buildCompactMetricTile(
-                            title: 'Atenção Ativa',
-                            value: '${summary.roomsInAlert}',
-                            subtitle: summary.roomsInAlert > 0 ? 'Ar em sala vazia' : 'Tudo certo',
-                            icon: Icons.notifications_none_rounded,
-                            color: summary.roomsInAlert > 0 ? Colors.orange.shade800 : Colors.teal.shade600,
-                            bgColor: summary.roomsInAlert > 0 ? Colors.orange.shade50 : Colors.teal.shade50,
-                          ),
-                          _buildCompactMetricTile(
-                            title: 'Ar Ligado',
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildStatPill(
+                            label: 'Ar Ligado',
                             value: '${summary.acOnCount}',
-                            subtitle: 'De ${summary.totalRooms} salas',
                             icon: Icons.ac_unit,
                             color: Colors.indigo.shade700,
                             bgColor: Colors.indigo.shade50,
                           ),
-                          _buildCompactMetricTile(
-                            title: 'Tempo Ocioso',
-                            value: formatDurationFromMinutes(summary.totalWastedMinutes),
-                            subtitle: 'Medido pelo dispositivo',
-                            icon: Icons.timer_outlined,
-                            color: const Color(0xFF1E1B4B),
-                            bgColor: const Color(0xFFEEF2FF),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildStatPill(
+                            label: 'Em Alerta',
+                            value: '${summary.roomsInAlert}',
+                            icon: Icons.notifications_none_rounded,
+                            color: summary.roomsInAlert > 0 ? Colors.orange.shade800 : Colors.teal.shade700,
+                            bgColor: summary.roomsInAlert > 0 ? Colors.orange.shade50 : Colors.teal.shade50,
                           ),
-                        ];
-
-                        if (isWide) {
-                          return Row(
-                            children: [
-                              for (int i = 0; i < cards.length; i++) ...[
-                                Expanded(child: cards[i]),
-                                if (i < cards.length - 1) const SizedBox(width: 10),
-                              ],
-                            ],
-                          );
-                        }
-
-                        return Column(
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(child: cards[0]),
-                                const SizedBox(width: 10),
-                                Expanded(child: cards[1]),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(child: cards[2]),
-                                const SizedBox(width: 10),
-                                Expanded(child: cards[3]),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
+                        ),
+                      ],
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 22),
 
-                    // CABEÇALHO DA LISTA DE VERIFICAÇÃO
+                    // SEÇÃO DE SALAS PARA VERIFICAR
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Salas para Verificar',
+                          'Salas em Alerta',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF0F172A),
                           ),
@@ -267,7 +421,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                           child: Text(
-                            '${summary.alertRooms.length} ${summary.alertRooms.length == 1 ? 'alerta' : 'alertas'}',
+                            '${summary.alertRooms.length} ${summary.alertRooms.length == 1 ? 'sala' : 'salas'}',
                             style: TextStyle(
                               color: summary.alertRooms.isNotEmpty ? Colors.orange.shade900 : Colors.teal.shade800,
                               fontWeight: FontWeight.bold,
@@ -277,24 +431,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
 
                     if (summary.alertRooms.isEmpty)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: Colors.teal.shade100),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.verified_outlined, color: Colors.teal.shade600, size: 24),
-                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.teal.shade50,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.verified_outlined, color: Colors.teal.shade600, size: 24),
+                            ),
+                            const SizedBox(width: 14),
                             const Expanded(
-                              child: Text(
-                                'Excelente! Todas as salas estão operando sem desperdício no momento.',
-                                style: TextStyle(fontSize: 13, color: Colors.black87),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Nenhuma sala desperdiçando energia',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Todos os ambientes monitorados estão operando de forma consciente.',
+                                    style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -302,79 +477,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       )
                     else
                       ...summary.alertRooms.map((room) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.orange.shade300),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(8),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(9),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange.shade50,
-                                  borderRadius: BorderRadius.circular(10),
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _showRoomQuickSummary(room),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.orange.shade300),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(Icons.ac_unit, color: Colors.orange.shade800, size: 22),
                                 ),
-                                child: Icon(Icons.ac_unit, color: Colors.orange.shade800, size: 20),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      room.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14.5,
-                                        color: Color(0xFF0F172A),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        room.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          color: Color(0xFF0F172A),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Sala vazia com ar ligado • Ref: ${room.targetTemperature.toStringAsFixed(1)}°C',
-                                      style: TextStyle(
-                                        color: Colors.orange.shade900,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Sala vazia • Ar ligado',
+                                        style: TextStyle(
+                                          color: Colors.orange.shade900,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${room.deviceId != null ? 'Dispositivo: ${room.deviceId} • ' : ''}Ocioso total: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.orange.shade200),
-                                ),
-                                child: Text(
-                                  'VERIFICAR',
-                                  style: TextStyle(
-                                    color: Colors.orange.shade900,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 10,
-                                    letterSpacing: 0.5,
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.shade50,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: Colors.orange.shade200),
+                                  ),
+                                  child: Text(
+                                    'VERIFICAR',
+                                    style: TextStyle(
+                                      color: Colors.orange.shade900,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 10.5,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       }),
@@ -388,124 +555,118 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildStatusBanner(DashboardSummaryModel summary, bool hasWastedEnergy) {
-    if (!hasWastedEnergy) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.teal.shade600, Colors.teal.shade700],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.teal.withAlpha(35),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: Colors.white.withAlpha(40),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.energy_savings_leaf, color: Colors.white, size: 22),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Ambientes em Uso Consciente!',
-                    style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Nenhum ar-condicionado operando em sala vazia agora.',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
+  Widget _buildHeroCard(
+    DashboardSummaryModel summary,
+    bool hasWastedEnergy,
+    int healthyRooms,
+    int efficiencyPercent,
+  ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.orange.shade300, width: 1.2),
+        gradient: LinearGradient(
+          colors: hasWastedEnergy
+              ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
+              : [Colors.teal.shade600, Colors.teal.shade800],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.orange.withAlpha(20),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: (hasWastedEnergy ? const Color(0xFF1E1B4B) : Colors.teal).withAlpha(55),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: Colors.orange.shade50,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(Icons.notifications_active_outlined, color: Colors.orange.shade800, size: 22),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(35),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      hasWastedEnergy ? Icons.notifications_active_outlined : Icons.energy_savings_leaf,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      hasWastedEnergy ? 'Atenção Necessária' : 'Uso Consciente',
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$efficiencyPercent% eficiente',
+                style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Desperdício de Energia Detectado!',
-                  style: TextStyle(
-                    color: Colors.orange.shade900,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Tempo ocioso acumulado',
+                    style: TextStyle(color: Colors.white70, fontSize: 12.5),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${summary.wastingAcCount} ${summary.wastingAcCount == 1 ? 'sala vazia com ar ligado' : 'salas vazias com ar ligado'}.',
-                  style: const TextStyle(color: Colors.black87, fontSize: 12.5),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 4),
+                  Text(
+                    formatDurationFromMinutes(summary.totalWastedMinutes),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$healthyRooms de ${summary.totalRooms}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Text(
+                    'salas sem desperdício',
+                    style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.orange.shade50,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatDurationFromMinutes(summary.totalWastedMinutes),
-                  style: TextStyle(
-                    color: Colors.orange.shade900,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'tempo ocioso',
-                  style: TextStyle(color: Colors.orange.shade700, fontSize: 10),
-                ),
-              ],
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: summary.totalRooms > 0 ? healthyRooms / summary.totalRooms : 1.0,
+              minHeight: 7,
+              backgroundColor: Colors.white.withAlpha(45),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                hasWastedEnergy ? Colors.amberAccent : Colors.tealAccent,
+              ),
             ),
           ),
         ],
@@ -513,74 +674,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildCompactMetricTile({
-    required String title,
+  Widget _buildStatPill({
+    required String label,
     required String value,
-    required String subtitle,
     required IconData icon,
     required Color color,
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(6),
+            color: Colors.black.withAlpha(5),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(9),
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(10),
+              shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                    height: 1.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                    color: Color(0xFF0F172A),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color, height: 1.1),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
