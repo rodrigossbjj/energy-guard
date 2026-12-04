@@ -48,8 +48,8 @@ class _RoomListScreenState extends State<RoomListScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Confirmar exclusão'),
-        content: Text('Deseja realmente excluir a sala "${room.name}"?'),
+        title: const Text('Excluir sala'),
+        content: Text('Deseja excluir "${room.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
@@ -67,7 +67,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Sala excluída com sucesso!'),
+              content: const Text('Sala excluída'),
               backgroundColor: Colors.teal.shade700,
               behavior: SnackBarBehavior.floating,
             ),
@@ -101,7 +101,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
       case 'OCCUPIED':
         return 'Ocupada';
       case 'ALERT_DESPERDICIO':
-        return 'Atenção: Sala Vazia';
+        return 'Alerta';
       case 'EMPTY':
       default:
         return 'Vazia';
@@ -113,7 +113,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Salas Monitoradas', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+        title: const Text('Salas', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
         backgroundColor: const Color(0xFF1E1B4B),
         foregroundColor: Colors.white,
         elevation: 0,
@@ -121,7 +121,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _refreshRooms,
-            tooltip: 'Atualizar agora',
+            tooltip: 'Atualizar',
           ),
         ],
       ),
@@ -134,13 +134,13 @@ class _RoomListScreenState extends State<RoomListScreen> {
           if (snapshot.hasError && !snapshot.hasData) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(Icons.cloud_off_outlined, size: 48, color: Colors.indigo),
-                    const SizedBox(height: 16),
-                    Text('Não foi possível carregar as salas:\n${snapshot.error}', textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    Text('Sem conexão com o servidor:\n${snapshot.error}', textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
@@ -148,7 +148,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: _refreshRooms,
-                      child: const Text('Tentar Novamente'),
+                      child: const Text('Tentar novamente'),
                     ),
                   ],
                 ),
@@ -162,11 +162,11 @@ class _RoomListScreenState extends State<RoomListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.meeting_room_outlined, size: 64, color: Colors.indigo),
-                  SizedBox(height: 16),
-                  Text('Nenhuma sala cadastrada ainda.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                  SizedBox(height: 8),
-                  Text('Toque no botão "+" abaixo para cadastrar a primeira sala.', style: TextStyle(color: Colors.black54)),
+                  Icon(Icons.meeting_room_outlined, size: 56, color: Colors.indigo),
+                  SizedBox(height: 12),
+                  Text('Nenhuma sala cadastrada', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  SizedBox(height: 6),
+                  Text('Toque em + para adicionar', style: TextStyle(color: Colors.black54)),
                 ],
               ),
             );
@@ -178,187 +178,137 @@ class _RoomListScreenState extends State<RoomListScreen> {
               constraints: const BoxConstraints(maxWidth: 880),
               child: RefreshIndicator(
                 onRefresh: () async => _refreshRooms(),
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(14),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                   itemCount: rooms.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final room = rooms[index];
                     final statusColor = _getStatusColor(room.occupancyStatus);
-                    final isWasting = room.occupancyStatus == 'ALERT_DESPERDICIO';
+                    final isAlert = room.occupancyStatus == 'ALERT_DESPERDICIO';
 
-                    return Card(
-                      color: Colors.white,
-                      elevation: isWasting ? 3 : 1.5,
-                      margin: const EdgeInsets.symmetric(vertical: 7),
-                      shape: RoundedRectangleBorder(
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        side: isWasting
-                            ? BorderSide(color: Colors.orange.shade400, width: 1.5)
-                            : BorderSide(color: Colors.grey.shade200, width: 1),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    room.name,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: statusColor.withAlpha(25),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: statusColor.withAlpha(140)),
-                                  ),
-                                  child: Text(
-                                    _getStatusText(room.occupancyStatus),
-                                    style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 11.5),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (room.deviceId != null && room.deviceId!.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Icon(Icons.developer_board, size: 15, color: Colors.indigo.shade400),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Dispositivo: ${room.deviceId}',
-                                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5, fontWeight: FontWeight.w500),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            const Divider(height: 20),
-
-                            // Estado do Ar-Condicionado
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: room.acStatus ? Colors.indigo.shade50 : Colors.grey.shade50,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: room.acStatus ? Colors.indigo.shade100 : Colors.grey.shade200,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        room.acStatus ? Icons.ac_unit : Icons.power_off_outlined,
-                                        color: room.acStatus ? Colors.indigo.shade700 : Colors.grey.shade600,
-                                        size: 21,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'Ar-Condicionado',
-                                            style: TextStyle(fontSize: 11, color: Colors.black54),
-                                          ),
-                                          Text(
-                                            room.acStatus ? 'EM FUNCIONAMENTO' : 'DESLIGADO',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 13,
-                                              color: room.acStatus ? Colors.indigo.shade900 : Colors.grey.shade700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  if (isWasting)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange.shade700,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'OCIOSO',
-                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.thermostat_outlined, size: 17, color: Colors.teal.shade700),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Ref: ${room.targetTemperature.toStringAsFixed(1)}°C',
-                                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    Icon(Icons.timer_outlined, size: 17, color: Colors.indigo.shade600),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Ocioso total: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E1B4B)),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            if (room.lastAbsenceMinutes != null && room.lastAbsenceMinutes! > 0) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'Última ausência registrada: ${formatDurationFromMinutes(room.lastAbsenceMinutes!)}',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                              ),
-                            ],
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, color: Colors.indigo),
-                                  tooltip: 'Editar sala',
-                                  onPressed: () async {
-                                    final result = await Navigator.push<bool>(
-                                      context,
-                                      MaterialPageRoute(builder: (_) => RoomFormScreen(room: room)),
-                                    );
-                                    if (result == true) {
-                                      _refreshRooms();
-                                    }
-                                  },
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete_outline, color: Colors.red.shade600),
-                                  tooltip: 'Excluir sala',
-                                  onPressed: () => _deleteRoom(room),
-                                ),
-                              ],
-                            ),
-                          ],
+                        border: Border.all(
+                          color: isAlert ? Colors.orange.shade300 : Colors.grey.shade200,
                         ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: room.acStatus ? Colors.indigo.shade50 : Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              room.acStatus ? Icons.ac_unit : Icons.power_off_outlined,
+                              color: room.acStatus ? Colors.indigo.shade700 : Colors.grey.shade500,
+                              size: 21,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        room.name,
+                                        style: const TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: statusColor.withAlpha(22),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        _getStatusText(room.occupancyStatus),
+                                        style: TextStyle(
+                                          color: statusColor,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${room.acStatus ? "Ar ligado" : "Ar desligado"} • ${room.targetTemperature.toStringAsFixed(1)}°C • Ocioso total: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
+                                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                                ),
+                                if (!isAlert && room.lastAbsenceMinutes != null && room.lastAbsenceMinutes! > 0) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Última vez: ${formatDurationFromMinutes(room.lastAbsenceMinutes!)}',
+                                    style: TextStyle(fontSize: 11.5, color: Colors.teal.shade700, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                                if (room.deviceId != null && room.deviceId!.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    room.deviceId!,
+                                    style: TextStyle(fontSize: 11.5, color: Colors.indigo.shade400, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            icon: Icon(Icons.more_vert, color: Colors.grey.shade600, size: 20),
+                            color: Colors.white,
+                            surfaceTintColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            onSelected: (value) async {
+                              if (value == 'edit') {
+                                final result = await Navigator.push<bool>(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => RoomFormScreen(room: room)),
+                                );
+                                if (result == true) _refreshRooms();
+                              } else if (value == 'delete') {
+                                _deleteRoom(room);
+                              }
+                            },
+                            itemBuilder: (ctx) => [
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.edit_outlined, size: 18, color: Colors.indigo),
+                                    SizedBox(width: 10),
+                                    Text('Editar'),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.delete_outline, size: 18, color: Colors.red.shade600),
+                                    const SizedBox(width: 10),
+                                    Text('Excluir', style: TextStyle(color: Colors.red.shade700)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     );
                   },

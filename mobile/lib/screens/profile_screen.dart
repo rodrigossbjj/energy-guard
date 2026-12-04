@@ -46,9 +46,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String _formatLastSeen(DateTime? updatedAt) {
-    if (updatedAt == null) return 'Sem registro recente';
+    if (updatedAt == null) return 'Sem sinal';
     final diff = DateTime.now().difference(updatedAt);
-    if (diff.inSeconds < 5) return 'Agora mesmo';
+    if (diff.inSeconds < 10) return 'Agora';
     if (diff.inSeconds < 60) return 'Há ${diff.inSeconds} s';
     if (diff.inMinutes < 60) return 'Há ${diff.inMinutes} min';
     if (diff.inHours < 24) return 'Há ${diff.inHours} h';
@@ -61,25 +61,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Confirmar Saída'),
-        content: const Text('Deseja realmente desconectar e sair do Energy Guard?'),
+        title: const Text('Sair da conta'),
+        content: const Text('Deseja desconectar do Energy Guard?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade700, foregroundColor: Colors.white),
             onPressed: () {
               AuthService.logout();
               Navigator.pop(ctx);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
+              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
             },
             child: const Text('Sair'),
           ),
@@ -96,54 +87,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Row(
-          children: [
-            Icon(Icons.dns_outlined, color: Color(0xFF1E1B4B)),
-            SizedBox(width: 8),
-            Text('Configurar Servidor API', style: TextStyle(fontSize: 18)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Altere o IP ou Host do servidor Backend em tempo real:',
-              style: TextStyle(fontSize: 13, color: Colors.black87),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: hostController,
-              decoration: InputDecoration(
-                labelText: 'Host / IP',
-                hintText: 'ex: 192.168.1.15 ou localhost',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                prefixIcon: const Icon(Icons.settings_ethernet),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Porta Backend: ${ApiConfig.backendPort}',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-            ),
-          ],
+        title: const Text('Servidor API', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: hostController,
+          decoration: InputDecoration(
+            labelText: 'Host / IP',
+            hintText: 'ex: 192.168.1.15',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            prefixIcon: const Icon(Icons.dns_outlined),
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E1B4B),
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1B4B), foregroundColor: Colors.white),
             onPressed: () async {
               ApiConfig.updateHost(hostController.text);
               Navigator.pop(ctx);
               await _testPing();
             },
-            child: const Text('Salvar e Testar'),
+            child: const Text('Salvar'),
           ),
         ],
       ),
@@ -162,12 +125,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          latency != null
-              ? 'Conectado ao servidor (${ApiConfig.host}) em $latency ms!'
-              : 'Servidor (${ApiConfig.host}) inacessível. Operando em modo simulado.',
-        ),
-        backgroundColor: latency != null ? Colors.teal.shade700 : Colors.orange.shade800,
+        content: Text(latency != null ? 'Conectado (${latency}ms)' : 'Servidor offline'),
+        backgroundColor: latency != null ? Colors.teal.shade700 : Colors.red.shade700,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -178,9 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       MaterialPageRoute(builder: (_) => RoomFormScreen(room: room)),
     );
-    if (result == true) {
-      _loadData();
-    }
+    if (result == true) _loadData();
   }
 
   Future<void> _handleResetSingleRoomMetrics(RoomModel room) async {
@@ -189,42 +146,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Zerar Contador da Sala'),
-        content: Text(
-          'Deseja zerar o tempo ocioso acumulado da sala "${room.name}"?',
-        ),
+        title: const Text('Zerar contador'),
+        content: Text('Zerar o tempo ocioso de "${room.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E1B4B),
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1B4B), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Zerar Sala'),
+            child: const Text('Zerar'),
           ),
         ],
       ),
     );
 
     if (confirm != true) return;
-
     try {
       await _roomService.resetRoomMetrics(room.id, adminPassword: AuthService.adminPassword);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Contador da sala "${room.name}" zerado com sucesso!'),
-          backgroundColor: Colors.teal.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text('Contador de "${room.name}" zerado'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
       );
       _loadData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
     }
   }
 
@@ -234,15 +179,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Excluir Sala'),
-        content: Text('Deseja excluir permanentemente a sala "${room.name}"?'),
+        title: const Text('Excluir sala'),
+        content: Text('Deseja excluir "${room.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade700, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Excluir'),
           ),
@@ -251,23 +193,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (confirm != true) return;
-
     try {
       await _roomService.deleteRoom(room.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Sala "${room.name}" excluída com sucesso!'),
-          backgroundColor: Colors.teal.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: const Text('Sala excluída'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
       );
       _loadData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro ao excluir: $e'), backgroundColor: Colors.red.shade700),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
     }
   }
 
@@ -277,17 +212,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Desvincular Dispositivo'),
-        content: Text(
-          'Deseja desvincular o dispositivo "${room.deviceId}" da sala "${room.name}"?',
-        ),
+        title: const Text('Desvincular dispositivo'),
+        content: Text('Remover "${room.deviceId}" da sala "${room.name}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade800,
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade800, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Desvincular'),
           ),
@@ -296,23 +226,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (confirm != true) return;
-
     try {
       await _roomService.unlinkDevice(room.id, adminPassword: AuthService.adminPassword);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Dispositivo desvinculado da sala "${room.name}".'),
-          backgroundColor: Colors.teal.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: const Text('Dispositivo desvinculado'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
       );
       _loadData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
     }
   }
 
@@ -329,18 +252,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Dispositivo "$newDeviceId" vinculado à sala "${room.name}"!'),
-          backgroundColor: Colors.teal.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text('Dispositivo "$newDeviceId" vinculado'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
       );
       _loadData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro ao vincular: $e'), backgroundColor: Colors.red.shade700),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
     }
   }
 
@@ -350,42 +267,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Zerar Todos os Contadores'),
-        content: const Text(
-          'Isso zerará o tempo ocioso acumulado de todas as salas cadastradas. Deseja confirmar?',
-        ),
+        title: const Text('Zerar todos os contadores'),
+        content: const Text('Isso zerará o tempo ocioso de todas as salas.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E1B4B),
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1B4B), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Zerar Tudo'),
+            child: const Text('Zerar tudo'),
           ),
         ],
       ),
     );
 
     if (confirm != true) return;
-
     try {
       await _roomService.resetAllMetrics(adminPassword: AuthService.adminPassword);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Todos os contadores de ociosidade foram zerados!'),
-          backgroundColor: Colors.teal.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: const Text('Contadores zerados'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
       );
       _loadData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
     }
   }
 
@@ -397,74 +302,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Row(
-          children: [
-            Icon(Icons.thermostat_outlined, color: Color(0xFF1E1B4B)),
-            SizedBox(width: 8),
-            Text('Padronizar Temperatura', style: TextStyle(fontSize: 18)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Defina a temperatura de referência para aplicar em todas as suas salas de uma vez:',
-              style: TextStyle(fontSize: 13, color: Colors.black87),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: tempController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Temperatura (°C)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                prefixIcon: const Icon(Icons.thermostat),
-              ),
-            ),
-          ],
+        title: const Text('Temperatura padrão', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: tempController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: 'Temperatura (°C)',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            prefixIcon: const Icon(Icons.thermostat_outlined),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E1B4B),
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E1B4B), foregroundColor: Colors.white),
             onPressed: () async {
               final temp = double.tryParse(tempController.text.trim());
-              if (temp == null || temp < 10 || temp > 40) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Informe uma temperatura entre 10°C e 40°C.'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-                return;
-              }
+              if (temp == null || temp < 10 || temp > 40) return;
               Navigator.pop(ctx);
               try {
-                await _roomService.updateBatchTemperature(
-                  temp,
-                  adminPassword: AuthService.adminPassword,
-                );
+                await _roomService.updateBatchTemperature(temp, adminPassword: AuthService.adminPassword);
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Temperatura de todas as salas padronizada para ${temp.toStringAsFixed(1)}°C!'),
-                    backgroundColor: Colors.teal.shade700,
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                  SnackBar(content: Text('Temperatura padronizada em ${temp.toStringAsFixed(1)}°C'), backgroundColor: Colors.teal.shade700, behavior: SnackBarBehavior.floating),
                 );
                 _loadData();
               } catch (e) {
                 if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e'), backgroundColor: Colors.red.shade700));
               }
             },
-            child: const Text('Aplicar em Todas'),
+            child: const Text('Aplicar'),
           ),
         ],
       ),
@@ -474,23 +342,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final userEmail = AuthService.currentUserEmail ?? 'admin@energyguard.com';
-    final linkedCount = _rooms.where((r) => r.deviceId != null && r.deviceId!.isNotEmpty).length;
-    final unlinkedCount = _rooms.length - linkedCount;
     final totalWasted = _rooms.fold<double>(0.0, (sum, r) => sum + r.totalWastedMinutes);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Meu Perfil', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+        title: const Text('Perfil', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
         backgroundColor: const Color(0xFF1E1B4B),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadData,
-            tooltip: 'Atualizar dados',
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadData, tooltip: 'Atualizar'),
         ],
       ),
       body: Align(
@@ -500,491 +362,142 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: RefreshIndicator(
             onRefresh: _loadData,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
-                // CARD DE PERFIL DO USUÁRIO
+                // CONTA
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.grey.shade200),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(6),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: Row(
                     children: [
                       const CircleAvatar(
-                        radius: 28,
+                        radius: 24,
                         backgroundColor: Color(0xFFEEF2FF),
-                        child: Icon(
-                          Icons.person,
-                          size: 30,
-                          color: Color(0xFF1E1B4B),
-                        ),
+                        child: Icon(Icons.person, size: 26, color: Color(0xFF1E1B4B)),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               AuthService.displayName,
-                              style: const TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
-                              ),
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              userEmail,
-                              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.teal.shade50,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.teal.shade200),
-                              ),
-                              child: Text(
-                                'Conta Ativa • Energy Guard',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.teal.shade800,
-                                ),
-                              ),
-                            ),
+                            Text(userEmail, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600)),
                           ],
                         ),
                       ),
-                      OutlinedButton.icon(
+                      TextButton(
                         onPressed: _confirmLogout,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red.shade700,
-                          side: BorderSide(color: Colors.red.shade200),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.logout, size: 17),
-                        label: const Text('Sair', style: TextStyle(fontWeight: FontWeight.w600)),
+                        style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                        child: const Text('Sair', style: TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 18),
-
-                // SEÇÃO DE GESTÃO E CONFIGURAÇÕES
-                const Row(
-                  children: [
-                    Icon(Icons.tune, size: 19, color: Color(0xFF1E1B4B)),
-                    SizedBox(width: 8),
-                    Text(
-                      'Gestão do Ambiente & Dispositivos',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                const SizedBox(height: 20),
+                _buildSectionHeader('AÇÕES GERAIS'),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.restart_alt, color: Color(0xFF1E1B4B)),
+                        title: const Text('Zerar contadores de ociosidade', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                        subtitle: Text('Total acumulado: ${formatDurationFromMinutes(totalWasted)}', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: _handleResetAllMetrics,
                       ),
+                      Divider(height: 1, color: Colors.grey.shade200),
+                      ListTile(
+                        leading: const Icon(Icons.thermostat_outlined, color: Color(0xFF1E1B4B)),
+                        title: const Text('Padronizar temperatura', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                        subtitle: Text('Aplicar referência em todas as salas', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: _showBatchTemperatureDialog,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+                _buildSectionHeader('SERVIDOR'),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.circle,
+                      size: 12,
+                      color: _latencyMs != null ? Colors.teal : Colors.red.shade400,
                     ),
-                  ],
+                    title: Text(
+                      '${ApiConfig.host}:${ApiConfig.backendPort}',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    ),
+                    subtitle: Text(
+                      _latencyMs != null ? 'Online (${_latencyMs}ms)' : 'Offline',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: _isTestingPing
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.network_check, size: 20, color: Color(0xFF1E1B4B)),
+                          onPressed: _isTestingPing ? null : _testPing,
+                          tooltip: 'Testar conexão',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF1E1B4B)),
+                          onPressed: _showServerConfigDialog,
+                          tooltip: 'Alterar IP',
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
 
-                // 1. CONECTIVIDADE E SERVIDOR
+                const SizedBox(height: 20),
+                _buildSectionHeader('DISPOSITIVOS E SALAS'),
                 Container(
-                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.grey.shade200),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Conectividade & Servidor',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: Color(0xFF0F172A)),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: _latencyMs != null ? Colors.teal.shade50 : Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: _latencyMs != null ? Colors.teal.shade200 : Colors.red.shade200,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircleAvatar(
-                                  radius: 3.5,
-                                  backgroundColor: _latencyMs != null ? Colors.teal : Colors.red.shade700,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _latencyMs != null
-                                      ? 'API Online (${_latencyMs}ms)'
-                                      : 'API Offline',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: _latencyMs != null ? Colors.teal.shade900 : Colors.red.shade900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Endpoint ativo: ${ApiConfig.backendBaseUrl}',
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _isTestingPing ? null : _testPing,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF1E1B4B),
-                              side: BorderSide(color: Colors.indigo.shade200),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            icon: _isTestingPing
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.network_check, size: 17),
-                            label: const Text('Testar API', style: TextStyle(fontSize: 12.5)),
-                          ),
-                          const SizedBox(width: 10),
-                          OutlinedButton.icon(
-                            onPressed: _showServerConfigDialog,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF1E1B4B),
-                              side: BorderSide(color: Colors.indigo.shade200),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            icon: const Icon(Icons.edit_outlined, size: 17),
-                            label: const Text('Alterar IP', style: TextStyle(fontSize: 12.5)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // 2. CONTROLES EM LOTE (GERAL)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Controles Gerais (Em Lote)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Tempo ocioso acumulado nas suas salas: ${formatDurationFromMinutes(totalWasted)}',
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _handleResetAllMetrics,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E1B4B),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            icon: const Icon(Icons.restart_alt, size: 18),
-                            label: const Text('Zerar Todas as Salas', style: TextStyle(fontSize: 12.5)),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _showBatchTemperatureDialog,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF1E1B4B),
-                              side: BorderSide(color: Colors.indigo.shade200),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            icon: const Icon(Icons.thermostat_outlined, size: 18),
-                            label: const Text('Padronizar Temperatura Geral', style: TextStyle(fontSize: 12.5)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // 3. GESTÃO INDIVIDUAL DAS SALAS E DISPOSITIVOS
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Gestão Individual de Salas & Dispositivos',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: Color(0xFF0F172A)),
-                            ),
-                          ),
-                          Text(
-                            '$linkedCount ativos • $unlinkedCount sem vínculo',
-                            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (_isLoadingRooms)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
+                  child: _isLoadingRooms
+                      ? const Padding(
+                          padding: EdgeInsets.all(24),
                           child: Center(child: CircularProgressIndicator()),
                         )
-                      else if (_rooms.isEmpty)
-                        Text(
-                          'Nenhuma sala cadastrada no momento.',
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                        )
-                      else
-                        ..._rooms.map((room) {
-                          final hasDevice = room.deviceId != null && room.deviceId!.isNotEmpty;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: hasDevice ? Colors.grey.shade200 : Colors.orange.shade200,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      : _rooms.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Text('Nenhuma sala cadastrada', style: TextStyle(color: Colors.grey.shade600)),
+                            )
+                          : Column(
                               children: [
-                                // LINHA 1: Nome da Sala + Badge do Dispositivo + Menu de Ações Secundárias (⋮)
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: hasDevice ? Colors.teal.shade50 : Colors.orange.shade50,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Icon(
-                                        hasDevice ? Icons.developer_board : Icons.link_off,
-                                        size: 20,
-                                        color: hasDevice ? Colors.teal.shade700 : Colors.orange.shade800,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        room.name,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14.5,
-                                          color: Color(0xFF0F172A),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: hasDevice ? Colors.teal.shade50 : Colors.orange.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: hasDevice ? Colors.teal.shade200 : Colors.orange.shade200,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        hasDevice ? room.deviceId! : 'Sem vínculo',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: hasDevice ? Colors.teal.shade800 : Colors.orange.shade900,
-                                        ),
-                                      ),
-                                    ),
-                                    PopupMenuButton<String>(
-                                      icon: Icon(Icons.more_vert, size: 20, color: Colors.grey.shade700),
-                                      tooltip: 'Mais opções',
-                                      color: Colors.white,
-                                      surfaceTintColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      onSelected: (value) {
-                                        if (value == 'unlink') {
-                                          _handleUnlinkDevice(room);
-                                        } else if (value == 'delete') {
-                                          _handleDeleteRoom(room);
-                                        }
-                                      },
-                                      itemBuilder: (ctx) => [
-                                        if (hasDevice)
-                                          PopupMenuItem(
-                                            value: 'unlink',
-                                            child: Row(
-                                              children: [
-                                                Icon(Icons.link_off, size: 18, color: Colors.orange.shade800),
-                                                const SizedBox(width: 10),
-                                                Text(
-                                                  'Desvincular Dispositivo',
-                                                  style: TextStyle(fontSize: 13, color: Colors.orange.shade900),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        PopupMenuItem(
-                                          value: 'delete',
-                                          child: Row(
-                                            children: [
-                                              Icon(Icons.delete_outline, size: 18, color: Colors.red.shade600),
-                                              const SizedBox(width: 10),
-                                              Text(
-                                                'Excluir Sala',
-                                                style: TextStyle(fontSize: 13, color: Colors.red.shade700),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 10),
-
-                                // LINHA 2: Faixa Alinhada de Indicadores da Sala
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(9),
-                                    border: Border.all(color: Colors.grey.shade200),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(Icons.thermostat_outlined, size: 15, color: Colors.teal.shade700),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Ref: ${room.targetTemperature.toStringAsFixed(1)}°C',
-                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
-                                          ),
-                                        ],
-                                      ),
-                                      Row(
-                                        children: [
-                                          Icon(Icons.timer_outlined, size: 15, color: Colors.indigo.shade600),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Ocioso: ${formatDurationFromMinutes(room.totalWastedMinutes)}',
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: Color(0xFF1E1B4B),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      Row(
-                                        children: [
-                                          Icon(Icons.sensors, size: 15, color: Colors.grey.shade600),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            _formatLastSeen(room.updatedAt),
-                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
-                                const SizedBox(height: 10),
-
-                                // LINHA 3: Grade Simétrica de 3 Botões de Mesmo Tamanho (100% Alinhados)
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildRoomActionButton(
-                                        icon: Icons.edit_outlined,
-                                        label: 'Editar',
-                                        color: Colors.indigo.shade700,
-                                        bgColor: Colors.indigo.shade50,
-                                        onTap: () => _handleEditRoom(room),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: _buildRoomActionButton(
-                                        icon: Icons.restart_alt,
-                                        label: 'Zerar Tempo',
-                                        color: Colors.teal.shade700,
-                                        bgColor: Colors.teal.shade50,
-                                        onTap: () => _handleResetSingleRoomMetrics(room),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: _buildRoomActionButton(
-                                        icon: Icons.bluetooth,
-                                        label: hasDevice ? 'Wi-Fi BLE' : 'Vincular',
-                                        color: const Color(0xFF1E1B4B),
-                                        bgColor: const Color(0xFFEEF2FF),
-                                        onTap: () => _handleLinkOrReconfigureBle(room),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                for (int i = 0; i < _rooms.length; i++) ...[
+                                  _buildRoomTile(_rooms[i]),
+                                  if (i < _rooms.length - 1) Divider(height: 1, color: Colors.grey.shade200),
+                                ],
                               ],
                             ),
-                          );
-                        }),
-                    ],
-                  ),
                 ),
               ],
             ),
@@ -994,43 +507,94 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildRoomActionButton({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required Color bgColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: color.withAlpha(45)),
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: Colors.grey.shade600,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  Widget _buildRoomTile(RoomModel room) {
+    final hasDevice = room.deviceId != null && room.deviceId!.isNotEmpty;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Icon(
+        hasDevice ? Icons.developer_board : Icons.link_off,
+        color: hasDevice ? Colors.teal.shade700 : Colors.orange.shade800,
+        size: 22,
+      ),
+      title: Text(
+        room.name,
+        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+      ),
+      subtitle: Text(
+        hasDevice
+            ? '${room.deviceId} • Último sinal: ${_formatLastSeen(room.updatedAt)}'
+            : 'Sem dispositivo vinculado',
+        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+      ),
+      trailing: PopupMenuButton<String>(
+        icon: Icon(Icons.more_vert, color: Colors.grey.shade600, size: 20),
+        color: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        onSelected: (value) {
+          if (value == 'edit') _handleEditRoom(room);
+          if (value == 'reset') _handleResetSingleRoomMetrics(room);
+          if (value == 'ble') _handleLinkOrReconfigureBle(room);
+          if (value == 'unlink') _handleUnlinkDevice(room);
+          if (value == 'delete') _handleDeleteRoom(room);
+        },
+        itemBuilder: (ctx) => [
+          const PopupMenuItem(
+            value: 'edit',
+            child: Row(children: [Icon(Icons.edit_outlined, size: 18, color: Colors.indigo), SizedBox(width: 10), Text('Editar sala')]),
+          ),
+          PopupMenuItem(
+            value: 'reset',
+            child: Row(children: [Icon(Icons.restart_alt, size: 18, color: Colors.teal.shade700), const SizedBox(width: 10), const Text('Zerar tempo')]),
+          ),
+          PopupMenuItem(
+            value: 'ble',
+            child: Row(
+              children: [
+                const Icon(Icons.bluetooth, size: 18, color: Color(0xFF1E1B4B)),
+                const SizedBox(width: 10),
+                Text(hasDevice ? 'Configurar Wi-Fi (BLE)' : 'Vincular dispositivo'),
+              ],
+            ),
+          ),
+          if (hasDevice)
+            PopupMenuItem(
+              value: 'unlink',
+              child: Row(
+                children: [
+                  Icon(Icons.link_off, size: 18, color: Colors.orange.shade800),
+                  const SizedBox(width: 10),
+                  Text('Desvincular', style: TextStyle(color: Colors.orange.shade900)),
+                ],
               ),
             ),
-          ],
-        ),
+          PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 18, color: Colors.red.shade600),
+                const SizedBox(width: 10),
+                Text('Excluir', style: TextStyle(color: Colors.red.shade700)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
