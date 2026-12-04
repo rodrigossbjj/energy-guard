@@ -23,6 +23,7 @@ static int s_retry_num = 0;
 static char s_ip_addr_str[16] = "0.0.0.0";
 static bool s_is_connected = false;
 static bool s_stack_initialized = false;
+static bool s_auto_reconnect_enabled = true;
 
 static void event_handler(void* arg, esp_event_base_t event_base,
                             int32_t event_id, void* event_data)
@@ -124,6 +125,7 @@ esp_err_t wifi_manager_clear_credentials(void)
 esp_err_t wifi_manager_disconnect_and_forget(void)
 {
     ESP_LOGI(TAG, ">>> Solicitado esquecimento de rede: apagando NVS e desconectando Wi-Fi <<<");
+    s_auto_reconnect_enabled = false;
     wifi_manager_clear_credentials();
 
     s_is_connected = false;
@@ -150,7 +152,7 @@ bool wifi_manager_has_stored_credentials(void)
     return (wifi_manager_load_credentials(ssid, len, NULL, 0) == ESP_OK && strlen(ssid) > 0);
 }
 
-esp_err_t wifi_manager_connect_with_credentials(const char *ssid, const char *password)
+static esp_err_t wifi_manager_connect_internal(const char *ssid, const char *password, bool save_to_nvs)
 {
     if (!ssid || strlen(ssid) == 0) {
         return ESP_ERR_INVALID_ARG;
@@ -161,6 +163,7 @@ esp_err_t wifi_manager_connect_with_credentials(const char *ssid, const char *pa
         return ESP_ERR_INVALID_STATE;
     }
 
+    s_auto_reconnect_enabled = true;
     s_retry_num = 0;
     s_is_connected = false;
     xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT);
@@ -192,12 +195,19 @@ esp_err_t wifi_manager_connect_with_credentials(const char *ssid, const char *pa
             pdMS_TO_TICKS(15000));
 
     if (bits & WIFI_CONNECTED_BIT) {
-        wifi_manager_save_credentials(ssid, password);
+        if (save_to_nvs) {
+            wifi_manager_save_credentials(ssid, password);
+        }
         return ESP_OK;
     } else {
         ESP_LOGW(TAG, "Falha ao estabelecer conexão Wi-Fi com '%s'.", ssid);
         return ESP_FAIL;
     }
+}
+
+esp_err_t wifi_manager_connect_with_credentials(const char *ssid, const char *password)
+{
+    return wifi_manager_connect_internal(ssid, password, true);
 }
 
 esp_err_t wifi_manager_init(void)
@@ -244,12 +254,31 @@ esp_err_t wifi_manager_init(void)
     if (wifi_manager_has_stored_credentials()) {
         wifi_manager_load_credentials(stored_ssid, sizeof(stored_ssid), stored_pass, sizeof(stored_pass));
         ESP_LOGI(TAG, "Credenciais NVS encontradas! SSID: '%s'. Conectando...", stored_ssid);
-        return wifi_manager_connect_with_credentials(stored_ssid, stored_pass);
+        return wifi_manager_connect_internal(stored_ssid, stored_pass, false);
+    } else if (strlen(CONFIG_ESP_WIFI_SSID) > 0) {
+        ESP_LOGI(TAG, "Usando credenciais padrão do firmware (SSID: '%s'). Conectando...", CONFIG_ESP_WIFI_SSID);
+        return wifi_manager_connect_internal(CONFIG_ESP_WIFI_SSID, CONFIG_ESP_WIFI_PASS, false);
     } else {
-        ESP_LOGW(TAG, "Nenhuma credencial salva no NVS Flash. Operando em Modo Offline.");
+        ESP_LOGW(TAG, "Nenhuma credencial salva no NVS Flash nem padrão configurado. Operando em Modo Offline.");
         ESP_LOGW(TAG, "Pressione o botão no GPIO 34 para configurar o Wi-Fi via BLE.");
         return ESP_FAIL;
     }
+}
+
+esp_err_t wifi_manager_reconnect(void)
+{
+    if (!s_stack_initialized || s_is_connected || !s_auto_reconnect_enabled) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if (!wifi_manager_has_stored_credentials() && strlen(CONFIG_ESP_WIFI_SSID) == 0) {
+        return ESP_ERR_NOT_FOUND;
+    }
+
+    s_retry_num = 0;
+    xEventGroupClearBits(s_wifi_event_group, WIFI_FAIL_BIT);
+    ESP_LOGI(TAG, "Tentando reconexão automática ao Wi-Fi...");
+    return esp_wifi_connect();
 }
 
 bool wifi_manager_is_connected(void)

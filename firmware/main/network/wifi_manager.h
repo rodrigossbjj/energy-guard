@@ -10,11 +10,11 @@ extern "C" {
 
 // Configurações padrão de Wi-Fi (podem ser alteradas via menuconfig)
 #ifndef CONFIG_ESP_WIFI_SSID
-#define CONFIG_ESP_WIFI_SSID "EnergyGuard_WiFi"
+#define CONFIG_ESP_WIFI_SSID "CONNEX-MARIANA"
 #endif
 
 #ifndef CONFIG_ESP_WIFI_PASS
-#define CONFIG_ESP_WIFI_PASS "12345678"
+#define CONFIG_ESP_WIFI_PASS "85987926364"
 #endif
 
 #ifndef CONFIG_ESP_MAXIMUM_RETRY
@@ -73,6 +73,12 @@ bool wifi_manager_is_connected(void);
  * @param len Tamanho do buffer.
  */
 void wifi_manager_get_ip_str(char *buf, size_t len);
+
+/**
+ * @brief Tenta reconectar ao AP Wi-Fi de forma não bloqueante caso a conexão tenha caído.
+ * @return esp_err_t ESP_OK se a tentativa foi iniciada, ESP_ERR_INVALID_STATE se já conectado ou desabilitado.
+ */
+esp_err_t wifi_manager_reconnect(void);
 
 #ifdef __cplusplus
 }

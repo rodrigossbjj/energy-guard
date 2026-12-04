@@ -2,13 +2,13 @@ menu "Configuração do Wi-Fi EnergyGuard"
 
     config ESP_WIFI_SSID
         string "WiFi SSID"
-        default "EnergyGuard_WiFi"
+        default "CONNEX-MARIANA"
         help
             SSID da rede Wi-Fi a ser conectada pelo ESP32.
 
     config ESP_WIFI_PASS
         string "WiFi Password"
-        default "12345678"
+        default "85987926364"
         help
             Senha da rede Wi-Fi.
 

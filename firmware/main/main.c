@@ -29,7 +29,7 @@ static const char *TAG = "ENERGY_GUARD";
 static bool s_in_absence_with_ac = false;
 static int64_t s_absence_start_us = 0;
 static float s_current_temperature = 22.0f;
-static float s_target_temperature = 23.0f;
+static float s_target_temperature = 27.0f;
 
 // Instâncias dos Sensores e Dispositivos
 static pir_sensor_t s_pir;
@@ -218,7 +218,7 @@ static void processar_regra_atentuacao(float temp, bool sala_ocupada)
 {
     // LED Vermelho (D27) aceso se sem presença E temp < s_target_temperature
     // LED Verde (D26) aceso nas demais condições ("Tudo bem")
-    bool condicao_economia = (temp < s_target_temperature && !sala_ocupada);
+    bool condicao_economia = (temp <= s_target_temperature && !sala_ocupada);
     led_indicator_set_condition(condicao_economia);
 
     if (condicao_economia) {
@@ -288,6 +288,7 @@ static void monitorar_ambiente(void)
 static void sensor_monitoring_task(void *pvParameters)
 {
     TickType_t ultima_leitura_dht = xTaskGetTickCount();
+    TickType_t ultima_tentativa_reconexao = xTaskGetTickCount();
 
     while (1) {
         bool wifi_conectado = wifi_manager_is_connected();
@@ -298,6 +299,10 @@ static void sensor_monitoring_task(void *pvParameters)
         if (!wifi_conectado && !modo_config_ativo) {
             if (!led_indicator_is_no_wifi_mode()) {
                 led_indicator_set_no_wifi_mode(true);
+            }
+            if ((xTaskGetTickCount() - ultima_tentativa_reconexao) >= pdMS_TO_TICKS(15000)) {
+                ultima_tentativa_reconexao = xTaskGetTickCount();
+                wifi_manager_reconnect();
             }
         } else if (wifi_conectado) {
             if (led_indicator_is_no_wifi_mode()) {
@@ -358,8 +363,8 @@ static void wifi_init_task(void *pvParameters)
         ESP_LOGI(TAG, "Wi-Fi pronto! IP Atribuído: %s", ip_buf);
     } else {
         ESP_LOGW(TAG, "Wi-Fi não conectado. Sensores pausados aguardando conexão.");
-        if (!wifi_manager_has_stored_credentials()) {
-            ESP_LOGW(TAG, "Nenhum Wi-Fi configurado no NVS. Ativando BLE para configuração...");
+        if (!wifi_manager_has_stored_credentials() && strlen(CONFIG_ESP_WIFI_SSID) == 0) {
+            ESP_LOGW(TAG, "Nenhum Wi-Fi configurado. Ativando BLE para configuração...");
             ble_config_service_start();
         }
     }
