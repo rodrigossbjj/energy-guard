@@ -45,6 +45,9 @@ public class Room {
     @Builder.Default
     private Double totalWastedMinutes = 0.0;
 
+    @Column(name = "idle_since")
+    private LocalDateTime idleSince;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -68,10 +71,20 @@ public class Room {
         if (this.totalWastedMinutes == null) {
             this.totalWastedMinutes = 0.0;
         }
+        syncIdleSince(now);
     }
 
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();
+        syncIdleSince(this.updatedAt);
+    }
+
+    private void syncIdleSince(LocalDateTime referenceTime) {
+        if (this.occupancyStatus == RoomOccupancyStatus.OCCUPIED) {
+            this.idleSince = null;
+        } else if (this.idleSince == null) {
+            this.idleSince = referenceTime;
+        }
     }
 }

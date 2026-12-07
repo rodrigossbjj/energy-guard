@@ -78,6 +78,7 @@ public class DashboardService {
                 .targetTemperature(room.getTargetTemperature())
                 .lastAbsenceMinutes(room.getLastAbsenceMinutes())
                 .totalWastedMinutes(room.getTotalWastedMinutes())
+                .idleSince(room.getIdleSince())
                 .createdAt(room.getCreatedAt())
                 .updatedAt(room.getUpdatedAt())
                 .build();

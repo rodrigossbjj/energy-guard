@@ -23,6 +23,7 @@ public class RoomResponseDTO {
     private Double targetTemperature;
     private Double lastAbsenceMinutes;
     private Double totalWastedMinutes;
+    private LocalDateTime idleSince;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
