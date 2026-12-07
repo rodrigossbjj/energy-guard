@@ -7,6 +7,7 @@ class RoomModel {
   final double targetTemperature;
   final double? lastAbsenceMinutes;
   final double totalWastedMinutes;
+  final DateTime? idleSince;
   final DateTime? updatedAt;
 
   RoomModel({
@@ -18,6 +19,7 @@ class RoomModel {
     required this.targetTemperature,
     this.lastAbsenceMinutes,
     this.totalWastedMinutes = 0.0,
+    this.idleSince,
     this.updatedAt,
   });
 
@@ -31,6 +33,7 @@ class RoomModel {
       targetTemperature: (json['targetTemperature'] as num?)?.toDouble() ?? 23.0,
       lastAbsenceMinutes: (json['lastAbsenceMinutes'] as num?)?.toDouble(),
       totalWastedMinutes: (json['totalWastedMinutes'] as num?)?.toDouble() ?? 0.0,
+      idleSince: json['idleSince'] != null ? DateTime.tryParse(json['idleSince'].toString()) : null,
       updatedAt: json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'].toString()) : null,
     );
   }
@@ -45,6 +48,7 @@ class RoomModel {
       'targetTemperature': targetTemperature,
       'lastAbsenceMinutes': lastAbsenceMinutes,
       'totalWastedMinutes': totalWastedMinutes,
+      'idleSince': idleSince?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
   }
@@ -58,6 +62,7 @@ class RoomModel {
     double? targetTemperature,
     double? lastAbsenceMinutes,
     double? totalWastedMinutes,
+    DateTime? idleSince,
     DateTime? updatedAt,
   }) {
     return RoomModel(
@@ -69,6 +74,7 @@ class RoomModel {
       targetTemperature: targetTemperature ?? this.targetTemperature,
       lastAbsenceMinutes: lastAbsenceMinutes ?? this.lastAbsenceMinutes,
       totalWastedMinutes: totalWastedMinutes ?? this.totalWastedMinutes,
+      idleSince: idleSince ?? this.idleSince,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
