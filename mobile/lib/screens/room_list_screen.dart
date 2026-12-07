@@ -108,6 +108,22 @@ class _RoomListScreenState extends State<RoomListScreen> {
     }
   }
 
+  String _getStatusBadgeText(RoomModel room) {
+    final baseText = _getStatusText(room.occupancyStatus);
+    if (room.occupancyStatus == 'OCCUPIED') {
+      return baseText;
+    }
+
+    final since = room.idleSince ?? room.updatedAt;
+    if (since == null) return baseText;
+
+    final elapsed = DateTime.now().difference(since);
+    if (elapsed.isNegative) return baseText;
+
+    final durationText = formatDurationFromMinutes(elapsed.inSeconds / 60.0);
+    return '$baseText • $durationText';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -197,6 +213,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
                         ),
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
@@ -216,6 +233,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
                                     Expanded(
                                       child: Text(
@@ -231,18 +249,31 @@ class _RoomListScreenState extends State<RoomListScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: statusColor.withAlpha(22),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
-                                      child: Text(
-                                        _getStatusText(room.occupancyStatus),
-                                        style: TextStyle(
-                                          color: statusColor,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 11,
-                                        ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isAlert || room.occupancyStatus == 'EMPTY') ...[
+                                            Icon(
+                                              isAlert ? Icons.warning_amber_rounded : Icons.schedule,
+                                              size: 13,
+                                              color: statusColor,
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          Text(
+                                            _getStatusBadgeText(room),
+                                            style: TextStyle(
+                                              color: statusColor,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
