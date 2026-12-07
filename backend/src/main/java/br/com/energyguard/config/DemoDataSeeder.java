@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -37,6 +38,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .targetTemperature(23.0)
                         .lastAbsenceMinutes(18.5)
                         .totalWastedMinutes(47.5)
+                        .idleSince(LocalDateTime.now().minusMinutes(18).minusSeconds(30))
                         .build(),
                 Room.builder()
                         .name("[DEMO] Laboratório IoT (Ocupada)")
@@ -55,6 +57,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .targetTemperature(24.0)
                         .lastAbsenceMinutes(8.5)
                         .totalWastedMinutes(8.5)
+                        .idleSince(LocalDateTime.now().minusMinutes(8).minusSeconds(30))
                         .build()
         );
 
